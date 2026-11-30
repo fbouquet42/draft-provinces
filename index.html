@@ -671,6 +671,9 @@ document.querySelector(".tabs").addEventListener("click", e => { const b = e.tar
 function select(id) {
   state.sel = state.sel === id ? null : id;
   writeHash();
+  // Mesure d'audience (GoatCounter, version en ligne seulement) : une vue par fiche ouverte
+  if (state.sel && window.goatcounter && window.goatcounter.count)
+    window.goatcounter.count({ path: location.pathname + "#" + state.sel, title: "Fiche " + byId[state.sel].label });
   render();
 }
 
@@ -846,5 +849,6 @@ document.getElementById("table").addEventListener("click", e => {
 })();
 </script>
 
+<script data-goatcounter="https://fbouquet.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
