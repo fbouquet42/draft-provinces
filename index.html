@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<title>Atlas des provinces</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout : bandeau titre + choix du découpage, rangée d'indicateurs, carte + fiche côte à côte, puis classement et tableau. */
+:root {
+  --paper: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #18212d;
+  --ink-2: #566273;
+  --line: #d5dbe3;
+  --accent: #23539a;
+  --land-0: #8aa2f0; --land-1: #f4946a; --land-2: #5ccf9e; --land-3: #f0d86a; --land-4: #d9dee5; --land-5: #d9dee5;
+  --div-mid: #eceef0;
+  --border-prov: #ffffff;
+  --border-unit: rgba(24,33,45,.28);
+  --sel: #18212d;
+  --rn: #5b2c83;
+  --dist: #a3460a;
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12171e; --surface: #1a212b; --ink: #e8edf3; --ink-2: #9aa6b5; --line: #2c3644;
+    --accent: #6fa3ec;
+    --land-0: #2f5fb0; --land-1: #a8481a; --land-2: #127a5c; --land-3: #9a9420; --land-4: #3a4452; --land-5: #3a4452;
+    --div-mid: #383d44; --border-prov: #12171e; --border-unit: rgba(232,237,243,.22); --sel: #ffffff; --rn: #d7a6ff; --dist: #ffab6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12171e; --surface: #1a212b; --ink: #e8edf3; --ink-2: #9aa6b5; --line: #2c3644;
+  --accent: #6fa3ec;
+  --land-0: #2f5fb0; --land-1: #a8481a; --land-2: #127a5c; --land-3: #9a9420; --land-4: #3a4452; --land-5: #3a4452;
+  --div-mid: #383d44; --border-prov: #12171e; --border-unit: rgba(232,237,243,.22); --sel: #ffffff; --rn: #d7a6ff; --dist: #ffab6b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+header { padding-top: 32px; display: grid; gap: 12px; }
+.eyebrow { font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { font-size: clamp(30px, 4.6vw, 52px); font-weight: 800; font-stretch: 80%; line-height: 1.02; letter-spacing: -.01em; }
+.lede { max-width: 72ch; color: var(--ink-2); margin: 0; font-size: 16px; }
+.kpis { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.kpi b { font-family: var(--font-display); font-size: 22px; font-weight: 700; display: block; line-height: 1.1; }
+.kpi span { font-size: 13px; color: var(--ink-2); }
+
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 3px; gap: 3px; flex-wrap: wrap; width: fit-content; max-width: 100%; }
+.switch button { font: 600 14px/1.2 var(--font-body); border: 0; border-radius: 7px; padding: 8px 14px; background: none; color: var(--ink-2); cursor: pointer; text-align: left; }
+.switch button small { display: block; font-weight: 400; font-size: 12px; }
+.switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.switch button[aria-pressed="true"] small { color: rgba(255,255,255,.85); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); padding-block: 10px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.chip { font: 600 13px/1 var(--font-body); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip:hover:not(:disabled) { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip:disabled { opacity: .4; cursor: not-allowed; }
+.chip:focus-visible, .row:focus-visible, th button:focus-visible, .om:focus-visible, .switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+.mapbox { display: grid; gap: 12px; min-width: 0; }
+#map { width: 100%; height: auto; display: block; }
+#map .prov { stroke: var(--border-prov); stroke-width: 1.4; cursor: pointer; transition: opacity .15s; }
+#map .prov:hover { opacity: .85; }
+#map .units { fill: none; stroke: var(--border-unit); stroke-width: .5; stroke-dasharray: 2 2; pointer-events: none; }
+#map .epci { display: none; fill: var(--surface); stroke: var(--ink-2); stroke-width: .45; cursor: pointer; }
+#map .provborder { display: none; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; pointer-events: none; }
+#map.epci-mode .epci, #map.epci-mode .provborder { display: inline; }
+#map.epci-mode .epci:hover { fill: var(--line); }
+#map.epci-mode .prov { fill-opacity: .5; pointer-events: none; stroke: none; }
+#map.epci-mode .units { display: none; }
+#map .rn { fill: transparent; stroke: var(--rn); stroke-width: .7; stroke-opacity: .9; }
+#map .rn:hover { fill: var(--rn); fill-opacity: .2; }
+#map .sp-mark { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+#map .sp-link { stroke: var(--ink-2); stroke-width: .8; stroke-opacity: .55; stroke-dasharray: 2 2; }
+#map .sp-lbl { font-size: 9.5px; fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+#map .dist-line { stroke: var(--dist); stroke-width: 1.4; stroke-dasharray: 4 3; fill: none; }
+#map .dist-start { fill: var(--surface); stroke: var(--dist); stroke-width: 1.6; }
+#map .dist-hit { stroke: transparent; stroke-width: 10; fill: none; }
+#map .dist-end { fill: var(--dist); stroke: var(--surface); stroke-width: 1.5; }
+#map .dist-lbl { font-size: 9.5px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; font-variant-numeric: tabular-nums; }
+.maptools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; color: var(--ink-2); }
+#map .selected { fill: none; stroke: var(--sel); stroke-width: 2.4; pointer-events: none; }
+#map .city { fill: var(--ink); pointer-events: none; }
+#map .plabel { font: 700 9.5px var(--font-body); letter-spacing: .05em; text-transform: uppercase; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+#map .label { font: 600 10.5px var(--font-body); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+@media (max-width: 560px) { #map .label { display: none; } }
+
+.legend { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.legend .bar { height: 10px; border-radius: 3px; }
+.legend .ticks { display: flex; justify-content: space-between; gap: 8px; }
+.legend .classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 10px; }
+.legend .classes div { display: flex; align-items: center; gap: 6px; }
+.legend .sw { width: 14px; height: 10px; border-radius: 2px; flex: none; }
+.legend .title { color: var(--ink); font-weight: 600; font-size: 13px; }
+
+.om-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .om-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.om { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; cursor: pointer; text-align: left; font: inherit; color: var(--ink); display: grid; gap: 2px; min-width: 0; }
+.om .n { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.om .v { font-size: 12px; }
+.om[aria-current="true"] { outline: 2px solid var(--sel); outline-offset: 1px; }
+.small-title { font: 700 12px var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+
+aside.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+.card h2 { font-size: 30px; font-weight: 800; font-stretch: 85%; line-height: 1.05; }
+.card .sub { color: var(--ink-2); font-size: 14px; margin: 0; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+.stats div { display: grid; gap: 1px; min-width: 0; }
+.stats dt { font-size: 12px; color: var(--ink-2); }
+.stats dd { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; }
+.stats .cmp { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.stats .active dd { color: var(--accent); }
+.deplist { display: flex; flex-wrap: wrap; gap: 6px; }
+.dep { font-size: 12.5px; padding: 3px 8px; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); }
+.dep.approx { border-style: dashed; }
+.dep.minor { opacity: .45; }
+.dep i { font-style: normal; color: var(--ink-2); }
+.note { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button { font: 600 15px/1.2 var(--font-body); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; color: var(--ink-2); cursor: pointer; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px; align-items: start; }
+@media (max-width: 960px) { .lower { grid-template-columns: 1fr; } }
+section.panel { display: grid; gap: 12px; min-width: 0; }
+section.panel h2 { font-size: 22px; font-weight: 700; }
+.ranking { display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: 22px 130px minmax(0, 1fr) 76px; align-items: center; gap: 8px; font-size: 13px; padding: 2px 4px; border-radius: 4px; cursor: pointer; border: 0; background: none; color: var(--ink); font-family: inherit; text-align: left; }
+.row:hover { background: var(--surface); }
+.row[aria-current="true"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; }
+.row .rk { color: var(--ink-2); font-size: 12px; text-align: right; }
+.row .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .track { position: relative; height: 12px; }
+.row .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 3px 3px 0; background: var(--accent); opacity: .75; }
+.row[aria-current="true"] .fill { opacity: 1; }
+.row .ref { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1.5px dashed var(--ink-2); }
+.row .val { text-align: right; font-size: 12.5px; }
+.ranking-note { font-size: 12px; color: var(--ink-2); margin: 0; }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); max-height: 640px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+thead th:first-child { z-index: 2; }
+th button { font: 600 12px var(--font-body); color: var(--ink-2); background: none; border: 0; cursor: pointer; padding: 0; }
+th button[aria-sort] { color: var(--ink); }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--paper); }
+tbody tr[aria-current="true"] td { font-weight: 700; }
+td.na { color: var(--ink-2); }
+
+.method { display: grid; gap: 10px; max-width: 80ch; font-size: 14px; color: var(--ink-2); }
+.method h2 { font-size: 20px; color: var(--ink); }
+.method p { margin: 0; }
+.method a { color: var(--accent); }
+.method h3 { font-size: 16px; color: var(--ink); margin-top: 8px; }
+.method ul, .method ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.method details { border-top: 1px solid var(--line); padding-top: 8px; }
+.method summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.method details p { margin-top: 8px; }
+.portrait { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+.portrait h3 { font: 700 12px var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 2px; }
+.portrait .why { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.portrait p { margin: 0; font-size: 14px; }
+.secrows { display: grid; gap: 5px; }
+.secrow { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 44px 34px; align-items: center; gap: 8px; font-size: 12.5px; }
+.secrow .lab { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.secrow .trk { position: relative; height: 12px; border-left: 1px solid var(--line); }
+.secrow .val { position: absolute; left: 0; top: 1px; bottom: 1px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.secrow .fr { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px solid var(--ink); margin-left: -1px; }
+.secrow .pct { text-align: right; color: var(--ink); }
+.secrow .dlt { text-align: right; color: var(--ink-2); }
+.secrow .dlt.strong { color: var(--ink); font-weight: 700; }
+.seckey { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.seckey .kv { display: inline-block; width: 14px; height: 9px; background: var(--accent); border-radius: 0 3px 3px 0; }
+.seckey .kf { display: inline-block; height: 12px; border-left: 2px solid var(--ink); margin-left: 6px; }
+@media (max-width: 420px) { .secrow { grid-template-columns: minmax(0, 110px) minmax(0, 1fr) 40px 34px; } }
+.spec { font-size: 13px; }
+.portrait p.admin { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--ink); color: var(--paper); padding: 8px 10px; border-radius: 6px; font-size: 13px; line-height: 1.35; max-width: 260px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#tip b { display: block; font-family: var(--font-display); font-size: 15px; }
+.loading { color: var(--ink-2); padding: 40px 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Réforme territoriale · une cinquantaine de provinces</div>
+    <h1>Atlas des provinces</h1>
+    <p class="lede">Une proposition de découpage de la France en 47 provinces métropolitaines et 5 provinces d'outre-mer, pour remplacer départements et régions. Les limites suivent d'abord les trajets domicile-travail, puis les régions naturelles et les provinces historiques, et sont tracées sur les intercommunalités existantes. Cliquez sur une province pour voir pourquoi elle a été dessinée ainsi, son économie, sa géographie et son histoire.</p>
+    <div class="kpis num" id="kpis"></div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Vue">
+    <button role="tab" id="tab-carte" data-v="carte" aria-selected="true" aria-controls="view-carte">Carte et fiches</button>
+    <button role="tab" id="tab-stats" data-v="stats" aria-selected="false" aria-controls="view-stats">Statistiques et classements</button>
+    <button role="tab" id="tab-methode" data-v="methode" aria-selected="false" aria-controls="view-methode">Méthode et sources</button>
+  </div>
+
+  <nav class="controls" id="controls" aria-label="Indicateur affiché"></nav>
+
+  <div class="stage" id="view-carte" role="tabpanel" aria-labelledby="tab-carte">
+    <div class="mapbox">
+      <div class="maptools"><button class="chip" id="epci-toggle" aria-pressed="false">Afficher les intercommunalités</button><button class="chip" id="rn-toggle" aria-pressed="false">Régions naturelles en surimpression</button><button class="chip" id="dist-toggle" aria-pressed="false">Distance max. à une ville administrative</button><button class="chip" id="sp-toggle" aria-pressed="false">Sous-préfectures</button><span id="epci-hint"></span></div>
+      <svg id="map" role="img" aria-label="Carte des provinces de métropole"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="small-title">Outre-mer</div>
+      <div class="om-row" id="om"></div>
+    </div>
+    <aside class="card" id="card" aria-live="polite"><p class="loading">Chargement des données…</p></aside>
+  </div>
+
+  <div class="lower" id="view-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+    <section class="panel">
+      <h2 id="rank-title">Classement</h2>
+      <p class="ranking-note" id="rank-note"></p>
+      <div class="ranking" id="ranking"></div>
+    </section>
+    <section class="panel">
+      <h2>Toutes les provinces</h2>
+      <div class="tablewrap"><table id="table"></table></div>
+    </section>
+  </div>
+
+  <section class="method" id="view-methode" role="tabpanel" aria-labelledby="tab-methode" hidden>
+    <h2>Méthode et sources</h2>
+
+    <h3>Principes</h3>
+    <p>Le découpage part de trois principes :</p>
+    <ul>
+      <li><strong>Les trajets domicile-travail d'abord.</strong> Une province doit regrouper les gens qui vivent et travaillent ensemble : 94 % des actifs de métropole travaillent dans leur province.</li>
+      <li><strong>Les pays réels ensuite.</strong> Les limites suivent autant que possible les régions naturelles et les provinces historiques (Maine, Rouergue, Franche-Comté…), pas seulement les départements.</li>
+      <li><strong>Des briques administratives existantes.</strong> Le tracé final suit les intercommunalités : aucune commune ni intercommunalité n'est coupée.</li>
+    </ul>
+
+    <h3>Les étapes</h3>
+    <ol>
+      <li><strong>Trame de départ : les provinces de Michel Debré.</strong> Les 47 « départements agrandis » proposés par Debré en 1947, redessinés puis corrigés par les trajets domicile-travail de 2022 (voir les étapes intermédiaires plus bas).</li>
+      <li><strong>Régions naturelles entières.</strong> Chacune des 471 régions naturelles de la carte de Raymond Tarrit rejoint la province où vit la majorité de ses habitants. Celles qui chevauchent la limite de l'Île-de-France (Vexin, Valois, Pays de Thelle, Orxois, Drouais, Brie, Gâtinais) sont coupées à cette limite et chaque partie est jugée sur ses propres trajets ; la Bresse est coupée entre Ain, Bourgogne et Jura.</li>
+      <li><strong>Bordures par les trajets.</strong> Une région de bordure change de province si elle a plus de navetteurs avec la voisine, à moins de 130 km du cœur de la province. Elle ne rejoint Paris que si au moins 35 % de ses actifs travaillent en Île-de-France. Une province sous 400 000 habitants est dissoute dans ses voisines, sauf choix imposé.</li>
+      <li><strong>Report sur les intercommunalités.</strong> Chaque intercommunalité rejoint la province où vit la majorité de sa population ; si plus d'un quart vit ailleurs, elle rejoint celle avec laquelle elle échange le plus de navetteurs.</li>
+      <li><strong>Correction des bordures.</strong> Une intercommunalité dont au moins 15 % des actifs travaillent dans une province voisine, et 10 points de plus que dans la sienne, rejoint cette voisine (ex. Commercy rejoint Nancy). Les enclaves rejoignent la voisine la plus liée.</li>
+      <li><strong>Chefs-lieux.</strong> La commune qui concentre le plus d'emplois, sauf quand une ville plus centrale sert mieux les habitants : la distance des habitants et du territoire à la ville administrative a été prise en compte dans ce choix (voir les choix faits à la main).</li>
+      <li><strong>Sous-préfectures.</strong> Le minimum de villes (quatre au plus) pour que presque tous les habitants et presque tout le territoire soient à moins de 60 km à vol d'oiseau d'une ville administrative. On retient de vrais pôles d'emploi (au moins 15 000 habitants et 5 000 emplois, ou une préfecture actuelle), sans doublon (35 km au moins entre deux sièges d'une même province). Aucune sous-préfecture quand le chef-lieu suffit (Angers, Chartres, Grenoble, Toulon). Le bouton « Distance max. à une ville administrative » montre, pour chaque province, le point le plus isolé et la ville administrative la plus proche : il en est toujours à moins de 85 km à vol d'oiseau.</li>
+    </ol>
+
+    <h3>Les choix faits à la main</h3>
+    <p>Les règles automatiques laissent quelques cas où les trajets sont partagés, ou où une fusion réunirait des territoires au profil d'emplois très différent : les Alpes du Sud à côté de la métropole grenobloise, Carcassonne à côté de Toulouse. Certains choix préservent donc la cohérence économique, mesurée par l'écart entre les profils d'emplois, d'autres la cohérence historique et géographique du tracé (le Vexin coupé sur l'Epte, limite historique de la Normandie). Quand un choix va contre les trajets domicile-travail, la fiche le dit et donne les chiffres. Chaque choix est justifié dans la fiche de la province concernée, sous « Pourquoi ce périmètre ».</p>
+    <ul>
+      <li><strong>Provinces créées</strong> : Gap (Hautes-Alpes et nord des Alpes-de-Haute-Provence, sans Manosque, Apt ni Forcalquier, tournés vers Marseille) ; Pau (Béarn, Bigorre, Comminges) ; Bayonne (Pays basque et Landes) ; Chartres (Beauce, Perche, Drouais), maintenue malgré sa faible autonomie.</li>
+      <li><strong>Chefs-lieux plus centraux</strong> : Saintes plutôt que La Rochelle, Rodez plutôt qu'Aurillac, Agen plutôt que Montauban.</li>
+      <li><strong>Haute-Marne partagée</strong> : le nord champenois (Saint-Dizier, Joinville, Chaumont) avec Troyes, le plateau de Langres avec Dijon.</li>
+      <li><strong>Aude réunie au Roussillon</strong> : Carcassonne, le Limouxin, les Pyrénées audoises, la Montagne Noire et Piège-Malepère rejoignent Narbonne dans la province de Perpignan ; le Lauragais reste avec Toulouse.</li>
+      <li><strong>Bordures</strong> : Brenne - Val de Creuse (Le Blanc) et Marche Occitane - Val d'Anglin à Poitiers, Morvan Sommets et Grands Lacs à Dijon, Pays Gentiane à Rodez, Haute Comté à Besançon, Vexin normand à Rouen (coupure sur l'Epte), Lomagne tarn-et-garonnaise à Toulouse, Kreiz-Breizh et Guingamp-Paimpol à Brest.</li>
+    </ul>
+
+    <h3>Contrôle par les secteurs d'activité</h3>
+    <p>Pour vérifier que les provinces ont aussi une cohérence économique, on compare leurs emplois par secteur (recensement 2023, lieu de travail, 38 secteurs, exploitants agricoles compris) à la moyenne nationale. Chaque fiche affiche ce profil (« ×2 » signifie que le secteur pèse deux fois plus dans l'emploi de la province qu'en moyenne nationale). La rubrique « Économie » de chaque fiche est tirée directement de ces données : elle cite les secteurs qui pèsent au moins 1 % des emplois de la province et au moins 1,3 fois plus qu'en France, classés par nombre d'emplois.</p>
+    <ul>
+      <li><strong>Les identités ressortent nettement</strong> : électronique et recherche à Grenoble, ferroviaire et automobile à Valenciennes, textile à Saint-Étienne, élevage à Rodez, fruits à Agen, aéronautique à Pau et Toulouse, pharmacie à Chartres et Rouen.</li>
+      <li><strong>Les provinces sont moins homogènes que des bassins d'emploi purs</strong> : la province explique 36 % des écarts de profil entre intercommunalités, contre 51 % pour les bassins d'emploi. C'est attendu, puisque chaque province réunit une ville et sa campagne.</li>
+      <li><strong>Bordures</strong> : 82 intercommunalités sur 628 ressemblent davantage à une province voisine, surtout les franges rurales de Paris et de Toulouse. Les trajets confirment leur rattachement dans tous les cas examinés ; seule Carcassonne a été déplacée.</li>
+    </ul>
+
+    <h3>Limites</h3>
+    <ul>
+      <li>Paris pèse 12,8 millions d'habitants, 55 fois la plus petite province (Gap) : c'est le prix d'une Île-de-France entière et autonome à 98 %.</li>
+      <li>Chartres (72,7 %), Amiens (83,8 %) et Valenciennes (85 %) restent fortement attirées par une métropole voisine.</li>
+      <li>Les flux vers l'étranger ne sont pas comptés : le Genevois, le nord de la Lorraine et l'Alsace ont beaucoup de frontaliers.</li>
+      <li>Les distances sont à vol d'oiseau, pas en temps de trajet.</li>
+    </ul>
+
+    <h3>Les étapes intermédiaires</h3>
+    <p>La Synthèse s'appuie sur plusieurs découpages préparatoires, construits pour l'occasion et comparés entre eux. Ils ne sont pas présentés sur cette carte.</p>
+    <details>
+      <summary>Debré 1947</summary>
+      <p>Carte de Michel Debré, <em>La Mort de l'État républicain</em> (Gallimard, 1947), reproduite dans le <a href="https://www.senat.fr/rap/r19-706/r19-70622.html" target="_blank" rel="noopener">rapport d'information du Sénat n° 706 (2019-2020)</a>. Debré redessinait parfois les limites (nord du Cantal, ouest de la Haute-Loire, sud de l'Allier…). Ici, chaque département actuel est rattaché en entier à l'unité qui en couvre la plus grande part ; les rattachements incertains apparaissent en pointillés dans la fiche. L'ancienne Seine correspond à Paris et à la petite couronne, l'ancienne Seine-et-Oise aux Yvelines, à l'Essonne et au Val-d'Oise.</p>
+    </details>
+    <details>
+      <summary>Debré 1947 précis</summary>
+      <p>La carte scannée est calée sur les coordonnées des 46 chefs-lieux continentaux (erreur moyenne d'environ 9 km). Les traits épais délimitent les 47 zones ; chaque commune reçoit la zone où tombe son centre, et chaque intercommunalité la zone qui regroupe la majorité de sa population. On retrouve ainsi les limites redessinées par Debré : le nord du Cantal, l'ouest de la Haute-Loire et le sud de l'Allier vont à Clermont, l'ouest du Pas-de-Calais à Amiens, l'est du Var à Nice. Deux corrections : en Île-de-France, trop petite sur la carte, on suit les départements de 1947 (Seine, Seine-et-Oise, Seine-et-Marne) ; les quelques enclaves dues au calage, près des frontières et du littoral, sont rattachées à l'unité voisine.</p>
+    </details>
+    <details>
+      <summary>Debré révisé 2026</summary>
+      <p>Point de départ : Debré 1947 précis. 1) Le Grand Paris est agrandi : toute intercommunalité voisine dont au moins 40 % des actifs travaillent à Paris ou en petite couronne lui est rattachée, de proche en proche. 2) Lille est coupée en métropole lilloise et bassin minier, le Var devient la province de Toulon. 3) Les provinces trop petites ou sans vrai centre (Nevers, Auxerre, Troyes, Mâcon) sont dissoutes : chaque intercommunalité rejoint la province voisine vers laquelle elle a le plus de navetteurs, à moins de 130 km de son chef-lieu. 4) Les intercommunalités de bordure changent de province si leurs liens domicile-travail y sont plus forts, à moins de 130 km du chef-lieu et sans plafond de population. L'intercommunalité la plus peuplée de chaque province ne bouge pas ; une province vidée sous 500 000 habitants est dissoute à son tour (Versailles, Beauvais). 5) Le chef-lieu est la commune qui concentre le plus d'emplois parmi les grandes communes de la province.</p>
+    </details>
+    <details>
+      <summary>Régions naturelles 2026</summary>
+      <p>Source : la <a href="https://commons.wikimedia.org/wiki/File:Carte_region_naturelle_A2.jpg" target="_blank" rel="noopener">carte des régions naturelles de France</a> de Raymond Tarrit (Wikimedia Commons, domaine public CC0). Chaque aplat de couleur est une région ; la carte est calée sur le contour réel de la France (écart médian d'environ 1,5 km, 1 km pour la Corse), les noms sont lus par reconnaissance de caractères puis rapprochés de la liste Wikipédia des régions naturelles et corrigés à la main pour les cas douteux. Les 471 régions sont ensuite regroupées entières en provinces par la même méthode que les bassins d'emploi (flux domicile-travail, Paris jusqu'à 9,5 millions d'habitants, ailleurs entre 500 000 et 2,5 millions). Les provinces suivent donc les limites des régions naturelles et peuvent couper des intercommunalités : leurs indicateurs sont alors répartis au prorata de la population. Le bouton « Régions naturelles en surimpression » affiche ces régions sur la carte.</p>
+    </details>
+    <details>
+      <summary>Bassins d'emploi 2026</summary>
+      <p>Briques : les 1 235 intercommunalités de métropole ; la Métropole du Grand Paris, trop grande, est coupée par département. Liens : les <a href="https://www.insee.fr/fr/statistiques/8582949" target="_blank" rel="noopener">flux domicile-travail INSEE 2022</a>. Méthode Intramax : on fusionne pas à pas les deux unités voisines les plus liées relativement à leur taille, sans dépasser 2,3 millions d'habitants, jusqu'à 49 unités ; celles sous 600 000 habitants sont absorbées par leur voisine la plus liée ; une optimisation locale déplace ensuite les intercommunalités de bordure quand cela augmente les trajets internes. La Corse forme une province ; l'outre-mer garde ses départements. Le chef-lieu est la commune qui concentre le plus d'emplois. Le plafond de population oblige à découper l'Île-de-France, qui forme en réalité un seul bassin d'emploi : c'est là que l'autonomie chute.</p>
+    </details>
+
+    <h3>Sources et indicateurs</h3>
+    <p><strong>Population et surface.</strong> Populations légales et surfaces communales INSEE, via geo.api.gouv.fr.</p>
+    <p><strong>Indicateurs.</strong> API Melodi de l'INSEE : Filosofi 2023 pour le niveau de vie et la pauvreté, recensement 2023 pour le chômage (au sens du recensement, 15-64 ans), l'emploi au lieu de travail, les secteurs d'activité et l'âge. Chômage, emplois et âges s'additionnent exactement. Le niveau de vie médian et le taux de pauvreté d'une province sont des moyennes des valeurs intercommunales pondérées par la population : ce sont des approximations. Filosofi ne couvre ni la Guadeloupe, ni la Martinique, ni la Guyane, ni Mayotte ; le recensement 2023 ne couvre pas Mayotte. L'autonomie est la part des actifs résidents qui travaillent dans leur province (hors emplois à l'étranger). La distance maximale est mesurée à vol d'oiseau entre le point du territoire de la province le plus éloigné de toute ville administrative (chef-lieu ou sous-préfecture) et la plus proche de ces villes ; le bouton « Distance max. à une ville administrative » trace ce segment sur la carte. Il n'existe pas de PIB départemental en métropole : le nombre d'emplois pour 100 actifs occupés résidents mesure à la place l'attraction économique.</p>
+  </section>
+</div>
+<div id="tip" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+(() => {
+const fr = d3.formatLocale({ decimal: ",", thousands: " ", grouping: [3], currency: ["", " €"] });
+const f0 = fr.format(",.0f"), f1 = fr.format(",.1f"), f2 = fr.format(",.2f");
+const fPop = v => v >= 1e6 ? f2(v / 1e6) + " M" : f0(Math.round(v / 1000)) + " k";
+
+// kind: "cat" découpage ; "seq" magnitude (log ou linéaire) ; "div" écart à la valeur France
+const INDICATORS = [
+  { key: "decoupage", label: "Découpage", kind: "cat" },
+  { key: "population", label: "Population", kind: "seq", breaks: [5e5, 7.5e5, 1e6, 1.5e6, 2.5e6, 5e6], fmt: fPop, long: v => f0(v) + " hab." },
+  { key: "densite", label: "Densité", kind: "seq", breaks: [40, 60, 80, 120, 200, 400], fmt: v => f0(v), unit: "hab./km²" },
+  { key: "surface_km2", label: "Surface", kind: "seq", breaks: [6000, 9000, 12000, 15000, 18000], fmt: v => f0(v), unit: "km²" },
+  { key: "autonomie_pct", label: "Autonomie", kind: "div", fmt: v => f1(v) + " %", hint: "actifs travaillant dans leur province" },
+  { key: "niveau_vie_median", label: "Niveau de vie", kind: "div", fmt: v => f0(v) + " €", hint: "médian annuel" },
+  { key: "taux_pauvrete", label: "Pauvreté", kind: "div", fmt: v => f1(v) + " %" },
+  { key: "taux_chomage", label: "Chômage", kind: "div", fmt: v => f1(v) + " %" },
+  { key: "emplois_pour_100_actifs", label: "Emplois / actifs", kind: "div", fmt: v => f0(v), hint: "emplois pour 100 actifs occupés résidents" },
+  { key: "part_65_plus", label: "65 ans et +", kind: "div", fmt: v => f1(v) + " %" },
+  { key: "age_moyen", label: "Âge moyen", kind: "div", fmt: v => f1(v) + " ans" },
+  { key: "part_moins_20", label: "Moins de 20 ans", kind: "div", fmt: v => f1(v) + " %" },
+  { key: "dist_max_km", label: "Distance max.", kind: "seq", breaks: [55, 60, 65, 70, 75], fmt: v => f0(v) + " km", hint: "du point le plus isolé de la province à sa ville administrative la plus proche, à vol d'oiseau" },
+];
+const CARD_KEYS = ["population", "densite", "surface_km2", "autonomie_pct", "niveau_vie_median", "taux_pauvrete",
+                   "taux_chomage", "emplois_pour_100_actifs", "part_moins_20", "part_65_plus", "age_moyen", "dist_max_km"];
+const byKey = Object.fromEntries(INDICATORS.map(i => [i.key, i]));
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"];
+const DIV_LO = ["#1757ac", "#519ced", "#b6d5f8"], DIV_HI = ["#f6c3c3", "#e5605f", "#a92627"];
+
+const cache = {};
+let D, provinces, byId;
+const state = { ind: "decoupage", sel: null, epci: false, rn: false, dist: false, sp: false, sort: { key: "population", dir: -1 } };
+const tip = document.getElementById("tip");
+
+const parseHash = () => decodeURIComponent(location.hash.slice(1)) || null;
+function writeHash() {
+  history.replaceState(null, "", state.sel ? "#" + state.sel : location.pathname + location.search);
+}
+
+fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  D = d;
+  provinces = d.provinces; byId = Object.fromEntries(provinces.map(p => [p.id, p]));
+  provinces.forEach(p => { p.label = p.chef_lieu; });
+  const h = parseHash(); state.sel = byId[h] ? h : null;
+  kpis(); controls(); drawMap(); outremer(); render();
+}).catch(err => {
+  document.getElementById("card").innerHTML = `<p class="loading">Impossible de charger data.json (${err.message}). En local, ouvrez la page via un serveur web : python3 -m http.server -d site_public</p>`;
+});
+addEventListener("hashchange", () => {
+  const h = parseHash();
+  if (h !== state.sel && (byId[h] || !h)) { state.sel = h; render(); }
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => D && render());
+new MutationObserver(() => D && render()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+const available = ind => ind.kind === "cat" || provinces.filter(p => p[ind.key] != null).length >= 10;
+
+function kpis() {
+  const met = provinces.filter(p => !p.outremer);
+  const big = d3.greatest(met, p => p.population), small = d3.least(met, p => p.population);
+  const items = [
+    [provinces.length, `provinces (${met.length} + ${provinces.length - met.length} outre-mer)`],
+    [f1(D.france.autonomie_pct) + " %", "des actifs travaillent dans leur province"],
+    [fPop(big.population), `la plus peuplée (${big.label})`],
+    [fPop(small.population), `la moins peuplée en métropole (${small.label})`],
+    ["× " + f1(big.population / small.population), "écart de population en métropole"],
+  ];
+  document.getElementById("kpis").innerHTML = items.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
+}
+
+function controls() {
+  const nav = document.getElementById("controls");
+  nav.innerHTML = INDICATORS.map(i => {
+    const ok = available(i);
+    return `<button class="chip" id="ind-${i.key}" data-k="${i.key}" aria-pressed="${i.key === state.ind}"${ok ? "" : ` disabled title="Non disponible pour ce découpage"`}>${i.label}</button>`;
+  }).join("");
+}
+document.getElementById("controls").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b || b.disabled) return;
+  state.ind = b.dataset.k;
+  if (byKey[state.ind].kind !== "cat") state.sort = { key: state.ind, dir: -1 };
+  render();
+});
+
+// ---------- couleur ----------
+// Les échelles sont calculées sur la métropole seule : l'outre-mer, très atypique, écraserait les écarts.
+const metroVals = key => provinces.filter(p => !p.outremer && p[key] != null).map(p => p[key]);
+// Magnitudes : classes à seuils fixes et arrondis, choisis pour chaque indicateur
+function seqClasses(ind) {
+  const breaks = ind.breaks;
+  return { breaks, steps: d3.quantize(d3.interpolateRgbBasis(SEQ), breaks.length + 1) };
+}
+function colorFor(ind) {
+  if (ind.kind === "cat") {
+    const lands = [0, 1, 2, 3, 4, 5].map(i => css(`--land-${i}`));
+    return p => lands[(p.teinte ?? 0) % lands.length];
+  }
+  if (ind.kind === "seq") {
+    const { breaks, steps } = seqClasses(ind);
+    const cls = d3.scaleThreshold().domain(breaks).range(d3.range(steps.length));
+    return p => p[ind.key] == null ? css("--div-mid") : steps[cls(p[ind.key])];
+  }
+  // Écart à la France : de la valeur France jusqu'au minimum (bleus) et jusqu'au maximum (rouges) de la métropole
+  const ref = D.france[ind.key];
+  const [vmin, vmax] = d3.extent(metroVals(ind.key));
+  const lo = d3.interpolateRgbBasis([...DIV_LO, css("--div-mid")]);
+  const hi = d3.interpolateRgbBasis([css("--div-mid"), ...DIV_HI]);
+  return p => {
+    const v = p[ind.key]; if (v == null) return css("--paper");
+    if (v < ref) return lo(Math.max(0, 1 - (ref - v) / Math.max(ref - vmin, 1e-9)));
+    return hi(Math.min(1, (v - ref) / Math.max(vmax - ref, 1e-9)));
+  };
+}
+
+function legend(ind) {
+  const el = document.getElementById("legend");
+  if (ind.kind === "cat") {
+    el.innerHTML = `<span class="title">Synthèse 2026 : 47 provinces en métropole</span><span>Les teintes séparent seulement les provinces voisines. Pointillés : limites des intercommunalités.</span>`;
+    return;
+  }
+  const unit = ind.unit ? ` (${ind.unit})` : "";
+  if (ind.kind === "seq") {
+    const { breaks, steps } = seqClasses(ind);
+    const vals = metroVals(ind.key);
+    const n = k => vals.filter(v => (k === 0 || v >= breaks[k - 1]) && (k === breaks.length || v < breaks[k])).length;
+    el.innerHTML = `<span class="title">${ind.label}${unit}${ind.hint ? " · " + ind.hint : ""}</span>
+      <div class="classes">${steps.map((c, k) => `<div><span class="sw" style="background:${c}"></span><span class="num">${k === 0 ? "< " + ind.fmt(breaks[0]) : k === breaks.length ? "≥ " + ind.fmt(breaks[k - 1]) : ind.fmt(breaks[k - 1]) + " – " + ind.fmt(breaks[k])} <span style="opacity:.7">(${n(k)})</span></span></div>`).join("")}</div>
+      <span>Entre parenthèses : nombre de provinces de métropole dans chaque classe.</span>`;
+    return;
+  }
+  const ref = D.france[ind.key], [vmin, vmax] = d3.extent(metroVals(ind.key));
+  const mid = css("--div-mid");
+  el.innerHTML = `<span class="title">${ind.label}${ind.hint ? " · " + ind.hint : ""} · écart à la France</span>
+    <div class="bar" style="background:linear-gradient(90deg,${[...DIV_LO, mid, ...DIV_HI].join(",")})"></div>
+    <div class="ticks num"><span>min. ${ind.fmt(vmin)}</span><span>France ${ind.fmt(ref)}</span><span>max. ${ind.fmt(vmax)}</span></div>
+    <span>Valeurs extrêmes des provinces de métropole ; l'outre-mer au-delà prend la couleur extrême.</span>`;
+}
+
+// ---------- carte ----------
+// La simplification peut inverser un anneau : d3 le lirait alors comme « tout le globe sauf ce polygone ».
+function rewind(g) {
+  const fix = rings => d3.geoArea({ type: "Polygon", coordinates: rings }) > 2 * Math.PI ? rings.map(r => r.slice().reverse()) : rings;
+  if (g.type === "Polygon") return { ...g, coordinates: fix(g.coordinates) };
+  if (g.type === "MultiPolygon") return { ...g, coordinates: g.coordinates.map(fix) };
+  return g;
+}
+
+let gProv, gSel, gRn, gDist, path, proj, RN = null;
+// Segment chef-lieu -> point le plus éloigné de la province (vol d'oiseau)
+function drawDist() {
+  if (!gDist) return;
+  gDist.selectAll("*").remove();
+  if (!state.dist) return;
+  const rows = provinces.filter(p => !p.outremer && p.ville_proche_coord && p.point_lointain);
+  const tipFor = (e, p) => {
+    tip.innerHTML = `<b>Province de ${p.label}</b>Point le plus isolé : ${f0(p.dist_max_km)} km de ${p.ville_proche}, la ville administrative la plus proche`;
+    tip.hidden = false;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px"; tip.style.top = (e.clientY + 14) + "px";
+  };
+  for (const p of rows) {
+    const [x0, y0] = proj(p.ville_proche_coord), [x1, y1] = proj(p.point_lointain);
+    const g = gDist.append("g");
+    g.append("line").attr("class", "dist-line").attr("x1", x0).attr("y1", y0).attr("x2", x1).attr("y2", y1);
+    g.append("circle").attr("class", "dist-end").attr("r", 3).attr("cx", x1).attr("cy", y1);
+    g.append("circle").attr("class", "dist-start").attr("r", 3.5).attr("cx", x0).attr("cy", y0);
+    g.append("line").attr("class", "dist-hit").attr("x1", x0).attr("y1", y0).attr("x2", x1).attr("y2", y1)
+      .on("mousemove", e => tipFor(e, p)).on("mouseleave", hideTip).on("click", () => select(p.id));
+    g.append("text").attr("class", "dist-lbl").attr("x", x0 + .62 * (x1 - x0)).attr("y", y0 + .62 * (y1 - y0) - 4)
+      .attr("text-anchor", "middle").text(f0(p.dist_max_km) + " km");
+  }
+}
+// Sous-préfectures : losange relié à son chef-lieu
+let gSp;
+function drawSp() {
+  if (!gSp) return;
+  gSp.selectAll("*").remove();
+  if (!state.sp) return;
+  for (const p of provinces.filter(p => !p.outremer && p.sous_prefectures && p.chef_lieu_coord)) {
+    const [cx, cy] = proj(p.chef_lieu_coord);
+    for (const sp of p.sous_prefectures) {
+      const [x, y] = proj(sp.coord);
+      gSp.append("line").attr("class", "sp-link").attr("x1", cx).attr("y1", cy).attr("x2", x).attr("y2", y);
+      gSp.append("rect").attr("class", "sp-mark").attr("x", x - 3).attr("y", y - 3).attr("width", 6).attr("height", 6)
+        .attr("transform", `rotate(45 ${x} ${y})`)
+        .on("mousemove", e => {
+          tip.innerHTML = `<b>${sp.nom}</b>Sous-préfecture · ${p.label} · ${sp.dist_chef_km} km du chef-lieu${sp.prefecture_actuelle ? "<br><span style=\"opacity:.75\">Préfecture actuelle</span>" : sp.sous_prefecture_actuelle ? "<br><span style=\"opacity:.75\">Sous-préfecture actuelle</span>" : ""}`;
+          tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + "px"; tip.style.top = (e.clientY + 14) + "px";
+        })
+        .on("mouseleave", hideTip).on("click", () => select(p.id));
+      const left = x > 680; gSp.append("text").attr("class", "sp-lbl").attr("x", left ? x - 6 : x + 6).attr("y", y + 3.5).attr("text-anchor", left ? "end" : "start").text(sp.nom);
+    }
+  }
+}
+document.getElementById("sp-toggle").addEventListener("click", () => {
+  state.sp = !state.sp;
+  document.getElementById("sp-toggle").setAttribute("aria-pressed", state.sp);
+  drawSp();
+});
+document.getElementById("dist-toggle").addEventListener("click", () => {
+  state.dist = !state.dist;
+  document.getElementById("dist-toggle").setAttribute("aria-pressed", state.dist);
+  drawDist();
+});
+function drawRn() {
+  if (!gRn) return;
+  gRn.selectAll("*").remove();
+  if (!state.rn || !RN) return;
+  const f = topojson.feature(RN, RN.objects.regions).features.map(x => ({ ...x, geometry: rewind(x.geometry) }));
+  gRn.selectAll("path").data(f).join("path").attr("class", "rn").attr("d", path)
+    .on("mousemove", (e, x) => {
+      const u = x.properties;
+      tip.innerHTML = `<b>${u.nom}</b>Région naturelle · ${f0(u.population)} hab.${u.sous_pays ? `<br><span style="opacity:.75">${u.sous_pays}</span>` : ""}`;
+      tip.hidden = false;
+      const r = tip.getBoundingClientRect();
+      let px = e.clientX + 14, py = e.clientY + 14;
+      if (px + r.width > innerWidth - 8) px = e.clientX - r.width - 14;
+      if (py + r.height > innerHeight - 8) py = e.clientY - r.height - 14;
+      tip.style.left = px + "px"; tip.style.top = py + "px";
+    })
+    .on("mouseleave", hideTip);
+}
+document.getElementById("rn-toggle").addEventListener("click", () => {
+  state.rn = !state.rn;
+  document.getElementById("rn-toggle").setAttribute("aria-pressed", state.rn);
+  if (state.rn && !RN) {
+    fetch("regions-naturelles.json").then(r => r.json()).then(d => { RN = d; drawRn(); });
+  } else drawRn();
+});
+function drawMap() {
+  const topo = D.topology, obj = topo.objects.unites;
+  const W = 760, H = 760;
+  const svg = d3.select("#map").attr("viewBox", `0 0 ${W} ${H}`);
+  svg.selectAll("*").remove();
+  const all = topojson.feature(topo, obj);
+  all.features = all.features.map(f => ({ ...f, geometry: rewind(f.geometry) }));
+  proj = d3.geoConicConformal().parallels([44, 49]).rotate([-3, 0]).fitExtent([[10, 10], [W - 10, H - 10]], all);
+  path = d3.geoPath(proj);
+
+  const groups = d3.group(obj.geometries, g => g.properties.province);
+  const shapes = [...groups].map(([id, geoms]) => ({ id, geom: rewind(topojson.merge(topo, geoms)) })).filter(s => byId[s.id]);
+
+  // Intercommunalités (sous les provinces, visibles en mode « intercommunalités »)
+  svg.append("g").selectAll("path").data(all.features).join("path")
+    .attr("class", "epci").attr("d", path)
+    .on("mousemove", (e, f) => showEpciTip(e, f.properties))
+    .on("mouseleave", hideTip)
+    .on("click", (e, f) => select(f.properties.province));
+  gProv = svg.append("g").selectAll("path").data(shapes).join("path")
+    .attr("class", "prov").attr("d", d => path(d.geom))
+    .on("mousemove", (e, d) => showTip(e, byId[d.id]))
+    .on("mouseleave", hideTip)
+    .on("click", (e, d) => select(d.id));
+  svg.append("path").attr("class", "units")
+    .attr("d", path(topojson.mesh(topo, obj, (a, b) => a !== b && a.properties.province === b.properties.province)));
+  svg.append("path").attr("class", "provborder")
+    .attr("d", path(topojson.mesh(topo, obj, (a, b) => a === b || a.properties.province !== b.properties.province)));
+  gSel = svg.append("path").attr("class", "selected");
+
+  gRn = svg.append("g").attr("class", "rn-layer");
+  drawRn();
+
+  // Étiquettes : les plus peuplées d'abord, on saute celles qui en chevaucheraient une autre
+  const cities = provinces.filter(p => p.chef_lieu_coord).sort((a, b) => b.population - a.population);
+  gDist = svg.append("g").attr("class", "dist-layer");
+  drawDist();
+  gSp = svg.append("g").attr("class", "sp-layer");
+  drawSp();
+  const placed = [];
+  const g = svg.append("g");
+  for (const p of cities) {
+    const [x, y] = proj(p.chef_lieu_coord);
+    g.append("circle").attr("class", "city").attr("r", 2.2).attr("cx", x).attr("cy", y);
+    const w = p.chef_lieu.length * 5.4 + 2;
+    // Positions essayées : en haut à droite, en haut à gauche, en bas à droite, en bas à gauche
+    const spots = [[x + 4, y - 4, "start"], [x - 4, y - 4, "end"], [x + 4, y + 12, "start"], [x - 4, y + 12, "end"]];
+    const overlaps = box => placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+    for (const [tx, ty, anchor] of spots) {
+      const x0 = anchor === "start" ? tx : tx - w, box = [x0, ty - 10, x0 + w, ty + 2];
+      if (overlaps(box)) continue;
+      placed.push(box);
+      g.append("text").attr("class", "label").attr("x", tx).attr("y", ty).attr("text-anchor", anchor).text(p.chef_lieu);
+      break;
+    }
+  }
+}
+
+function outremer() {
+  const el = document.getElementById("om");
+  el.innerHTML = provinces.filter(p => p.outremer).map(p =>
+    `<button class="om" id="om-${p.id}" data-id="${p.id}"><span class="n">${p.departements[0].nom}</span><span class="v num"></span></button>`).join("");
+}
+document.getElementById("om").addEventListener("click", e => { const b = e.target.closest(".om"); if (b) select(b.dataset.id); });
+document.getElementById("om").addEventListener("mousemove", e => { const b = e.target.closest(".om"); b ? showTip(e, byId[b.dataset.id]) : hideTip(); });
+document.getElementById("om").addEventListener("mouseleave", hideTip);
+
+const depLabel = (d, withPart) => `${d.code} ${d.nom}${withPart && d.part != null && d.part < 99.95 ? ` <i>${f0(d.part)} %</i>` : ""}`;
+
+function showTip(e, p) {
+  const ind = byKey[state.ind];
+  const key = ind.kind === "cat" ? "population" : ind.key;
+  const v = p[key], i = byKey[key];
+  const deps = p.departements.slice(0, 6).map(d => d.nom).join(", ") + (p.departements.length > 6 ? "…" : "");
+  tip.innerHTML = `<b>${p.label}</b><span style="opacity:.75">Province de ${p.chef_lieu}</span><br>${i.label} : ${v == null ? "non disponible" : (i.long || i.fmt)(v)}<br><span style="opacity:.75">${deps}</span>`;
+  tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.hidden = true; }
+
+function showEpciTip(e, u) {
+  const p = byId[u.province];
+  tip.innerHTML = `<b>${u.nom}</b>${u.population != null ? f0(u.population) + " hab." : ""}<br><span style="opacity:.75">Province ${p ? p.label : "?"}${p ? " · " + fPop(p.population) : ""}</span>`;
+  tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+
+const hasEpci = () => D && D.topology.objects.unites.geometries.some(g => g.properties.population != null);
+document.getElementById("epci-toggle").addEventListener("click", () => {
+  if (!hasEpci()) return;
+  state.epci = !state.epci;
+  render();
+});
+
+function showView(v) {
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v));
+  document.getElementById("view-carte").hidden = v !== "carte";
+  document.getElementById("view-stats").hidden = v !== "stats";
+  document.getElementById("view-methode").hidden = v !== "methode";
+  document.getElementById("controls").hidden = v === "methode";
+}
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.v); });
+function select(id) {
+  state.sel = state.sel === id ? null : id;
+  writeHash();
+  render();
+}
+
+// ---------- rendu ----------
+function render() {
+  const ind = byKey[state.ind];
+  document.querySelectorAll("#controls .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === state.ind));
+  const spOk = provinces.some(p => p.sous_prefectures && p.sous_prefectures.length);
+  const spT = document.getElementById("sp-toggle");
+  spT.disabled = !spOk;
+  spT.setAttribute("aria-pressed", state.sp && spOk);
+  const color = colorFor(ind);
+  gProv.attr("fill", d => color(byId[d.id]));
+  const epciOk = hasEpci(), on = state.epci && epciOk;
+  d3.select("#map").classed("epci-mode", on);
+  const tg = document.getElementById("epci-toggle");
+  tg.disabled = !epciOk;
+  tg.setAttribute("aria-pressed", on);
+  tg.textContent = `Afficher les ${epciOk ? D.meta.briques : "intercommunalités"}`;
+  document.getElementById("epci-hint").textContent = !epciOk
+    ? "Ce découpage est fait de départements entiers : choisissez un autre découpage pour voir les intercommunalités."
+    : on ? `${f0(D.topology.objects.unites.geometries.length)} ${D.meta.briques} · provinces en transparence · survolez pour le nom.` : "";
+  const selShape = gProv.data().find(d => d.id === state.sel);
+  gSel.attr("d", selShape ? path(selShape.geom) : null);
+  document.querySelectorAll(".om").forEach(b => {
+    const p = byId[b.dataset.id];
+    const bg = color(p);
+    b.style.background = bg;
+    b.style.color = d3.lab(bg).l > 60 ? "#18212d" : "#ffffff";
+    const key = ind.kind === "cat" ? "population" : ind.key;
+    b.querySelector(".v").textContent = p[key] == null ? "n.d." : byKey[key].fmt(p[key]);
+    b.setAttribute("aria-current", p.id === state.sel);
+  });
+  legend(ind);
+  card(); ranking(); table();
+}
+
+function rankOf(p, key) {
+  const vals = provinces.filter(q => q[key] != null).sort((a, b) => b[key] - a[key]);
+  const i = vals.findIndex(q => q.id === p.id);
+  return i < 0 ? null : [i + 1, vals.length];
+}
+
+function statBlock(k, v, extra) {
+  const i = byKey[k];
+  return `<div class="${k === state.ind ? "active" : ""}"><dt>${i.label}${i.unit ? " (" + i.unit + ")" : ""}</dt><dd>${v == null ? "n.d." : (k === "population" ? fPop(v) : i.fmt(v))}</dd>${extra || ""}</div>`;
+}
+
+function card() {
+  const el = document.getElementById("card");
+  const p = byId[state.sel];
+  const keys = CARD_KEYS.filter(k => available(byKey[k]));
+  if (!p) {
+    el.innerHTML = `<div><div class="small-title">France entière · ${D.meta.titre}</div><h2>${provinces.length} provinces</h2>
+      <p class="sub">Cliquez sur une province de la carte, du classement ou du tableau pour afficher sa fiche.</p></div>
+      <dl class="stats num">${keys.filter(k => D.france[k] != null).map(k => statBlock(k, D.france[k])).join("")}</dl>
+      <p class="note">Valeurs France : 101 départements. L'autonomie dépend du découpage : plus les provinces suivent les bassins de vie, plus elle est élevée.</p>`;
+    return;
+  }
+  const approx = p.departements.filter(d => d.note && d.note.startsWith("approx"));
+  const parts = p.departements.some(d => d.part != null);
+  const subBits = [`${p.nb_departements} département${p.nb_departements > 1 ? "s" : ""}`];
+  if (p.nb_epci) subBits.push(`${f0(p.nb_epci)} intercommunalités`);
+  subBits.push(`${f0(p.nb_communes)} communes`);
+  el.innerHTML = `<div><div class="small-title">${p.outremer ? "Outre-mer · " + p.departements[0].nom : "Province · chef-lieu"}</div><h2>${p.label}</h2>
+    <p class="sub num">${subBits.join(" · ")} · ${p.chef_lieu} pèse ${f0(p.part_chef_lieu_pct)} % de la population</p>${p.sous_prefectures && p.sous_prefectures.length ? `<p class="sub">Sous-préfecture${p.sous_prefectures.length > 1 ? "s" : ""} : ${p.sous_prefectures.map(s => s.nom).join(", ")}</p>` : ""}</div>
+    <dl class="stats num">${keys.map(k => {
+      const v = p[k], ref = D.france[k];
+      let cmp = "";
+      if (v != null) {
+        const rk = rankOf(p, k);
+        const delta = k === "population" || k === "surface_km2" ? "" :
+          (ref ? ` · ${v >= ref ? "+" : "−"}${f0(Math.abs(100 * (v / ref - 1)))} % vs France` : "");
+        cmp = `<span class="cmp">${rk ? rk[0] + "ᵉ / " + rk[1] : ""}${delta}</span>`;
+      }
+      return statBlock(k, v, cmp);
+    }).join("")}</dl>
+    <div class="deplist">${p.departements.map(d => `<span class="dep${d.note && d.note.startsWith("approx") ? " approx" : ""}${d.part != null && d.part <= 3 ? " minor" : ""}" title="${d.note || ""}">${depLabel(d, parts)}</span>`).join("")}</div>
+    ${parts && p.departements.length > 1 ? `<p class="note">Pourcentage : part de la population de la province vivant dans chaque département. En grisé : 3 % ou moins.</p>` : ""}
+    ${approx.length ? `<p class="note">Pointillés : ${approx.map(d => d.note.replace(/^approx: /, "")).join(" ; ")}.</p>` : ""}
+    ${portrait(p)}`;
+}
+
+// Portrait (Synthèse 2026) : profil des emplois par secteur et fiche rédigée
+const SECTEURS = ["Agriculture", "Industrie", "Construction", "Commerce, transport", "Tourisme, restauration",
+                  "Services aux entreprises", "Public, santé, enseignement", "Autres services"];
+const FICHE = [["pourquoi", "Pourquoi ce périmètre"], ["geographie", "Géographie"], ["economie", "Économie"],
+               ["coherence", "Cohérence du bassin d'emploi"]];
+// Une ligne par secteur, même échelle pour toutes : barre = province, trait = France
+function secRows(p) {
+  const fr = D.france.secteurs || {};
+  const max = Math.max(...SECTEURS.map(k => Math.max(p.secteurs[k], fr[k] || 0)));
+  const scale = v => (100 * v / max).toFixed(2) + "%";
+  return `<div class="secrows">${SECTEURS.map(k => {
+    const v = p.secteurs[k], f = fr[k], r = f ? v / f : null;
+    const dTxt = r == null ? "" : "×" + f1(r);
+    const strong = r != null && (r >= 1.25 || r <= 0.8);
+    return `<div class="secrow" title="${k} : ${f1(v)} % des emplois${f != null ? ` (France ${f1(f)} %)` : ""}">
+      <span class="lab">${k}</span>
+      <span class="trk"><span class="val" style="width:${scale(v)}"></span>${f != null ? `<span class="fr" style="left:${scale(f)}"></span>` : ""}</span>
+      <span class="num pct">${f1(v)} %</span><span class="num dlt${strong ? " strong" : ""}">${dTxt}</span></div>`;
+  }).join("")}</div>
+  <p class="note seckey"><span class="kv"></span>province <span class="kf"></span>France · ×1,5 = 1,5 fois la part nationale</p>`;
+}
+function portrait(p) {
+  if (!p.fiche && !p.secteurs) return "";
+  let h = `<div class="portrait">`;
+  if (p.secteurs) {
+    h += `<div><h3>Emplois par secteur</h3>${secRows(p)}</div>`;
+  }
+  if (p.fiche) h += FICHE.filter(([k]) => p.fiche[k]).map(([k, t]) => `<div><h3>${t}</h3>${Array.isArray(p.fiche[k])
+    ? `<ul class="why">${p.fiche[k].map(([l, x]) => `<li><strong>${l}</strong> : ${x}</li>`).join("")}</ul>`
+    : `<p>${p.fiche[k]}</p>`}</div>`).join("");
+  return h + `</div>`;
+}
+
+function ranking() {
+  const ind = byKey[state.ind];
+  const key = ind.kind === "cat" ? "population" : ind.key;
+  const i = byKey[key];
+  document.getElementById("rank-title").textContent = `Classement · ${i.label}`;
+  const rows = provinces.filter(p => p[key] != null).sort((a, b) => b[key] - a[key]);
+  const missing = provinces.filter(p => p[key] == null);
+  const max = d3.max(rows, p => p[key]);
+  const ref = D.france[key];
+  const showRef = key !== "population" && key !== "surface_km2" && ref != null;
+  document.getElementById("rank-note").textContent =
+    (showRef ? `Trait pointillé : valeur France (${i.fmt(ref)}).` : "") +
+    (missing.length ? ` Non disponible : ${missing.map(p => p.label).join(", ")}.` : "");
+  document.getElementById("ranking").innerHTML = rows.map((p, n) =>
+    `<button class="row" data-id="${p.id}" aria-current="${p.id === state.sel}">
+      <span class="rk num">${n + 1}</span><span class="nm">${p.label}${p.outremer ? " · OM" : ""}</span>
+      <span class="track"><span class="fill" style="width:${(100 * p[key] / max).toFixed(2)}%"></span>${showRef ? `<span class="ref" style="left:${(100 * ref / max).toFixed(2)}%"></span>` : ""}</span>
+      <span class="val num">${i.fmt(p[key])}</span></button>`).join("");
+}
+document.getElementById("ranking").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { state.sel = null; select(r.dataset.id); showView("carte"); scrollTo({ top: 0 }); } });
+
+const TABLE_COLS = [
+  { key: "label", label: "Province" },
+  { key: "population", label: "Population", fmt: v => f0(v) },
+  { key: "surface_km2", label: "Surface km²", fmt: v => f0(v) },
+  { key: "densite", label: "Hab./km²", fmt: v => f0(v) },
+  { key: "nb_departements", label: "Dép.", fmt: v => f0(v) },
+  { key: "autonomie_pct", label: "Autonomie %", fmt: v => f1(v) },
+  { key: "niveau_vie_median", label: "Niveau de vie €", fmt: v => f0(v) },
+  { key: "taux_pauvrete", label: "Pauvreté %", fmt: v => f1(v) },
+  { key: "taux_chomage", label: "Chômage %", fmt: v => f1(v) },
+  { key: "emplois_pour_100_actifs", label: "Emplois/100 actifs", fmt: v => f0(v) },
+  { key: "part_moins_20", label: "< 20 ans %", fmt: v => f1(v) },
+  { key: "part_65_plus", label: "65 ans + %", fmt: v => f1(v) },
+  { key: "age_moyen", label: "Âge moyen", fmt: v => f1(v) },
+  { key: "part_chef_lieu_pct", label: "Poids chef-lieu %", fmt: v => f0(v) },
+  { key: "dist_max_km", label: "Dist. max. km", fmt: v => f0(v) },
+];
+function table() {
+  const cols = TABLE_COLS.filter(c => !c.fmt || provinces.filter(p => p[c.key] != null).length >= 10);
+  const { key, dir } = state.sort;
+  const rows = [...provinces].sort((a, b) => {
+    const x = a[key], y = b[key];
+    if (x == null) return 1; if (y == null) return -1;
+    return typeof x === "string" ? dir * x.localeCompare(y, "fr") : dir * (x - y);
+  });
+  document.getElementById("table").innerHTML =
+    `<thead><tr>${cols.map(c => `<th scope="col"><button data-k="${c.key}"${c.key === key ? ` aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${c.label}${c.key === key ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
+     <tbody class="num">${rows.map(p => `<tr data-id="${p.id}" aria-current="${p.id === state.sel}">${cols.map(c =>
+       c.fmt ? (p[c.key] == null ? `<td class="na">n.d.</td>` : `<td>${c.fmt(p[c.key])}</td>`) : `<td>${p.label}${p.outremer ? " (OM)" : ""}</td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+document.getElementById("table").addEventListener("click", e => {
+  const b = e.target.closest("th button");
+  if (b) { const k = b.dataset.k; state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : (k === "label" ? 1 : -1) }; table(); return; }
+  const tr = e.target.closest("tbody tr"); if (tr) { state.sel = null; select(tr.dataset.id); showView("carte"); scrollTo({ top: 0 }); }
+});
+})();
+</script>
+
+</body>
+</html>
